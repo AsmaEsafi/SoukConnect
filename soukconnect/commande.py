@@ -1,19 +1,24 @@
+
 """La commande : un panier validé, avec son cycle de vie."""
 
 from __future__ import annotations
 
 import itertools
 from dataclasses import dataclass
-from decimal import Decimal
 from enum import Enum
 
 from soukconnect.client import Client
-from soukconnect.exceptions import PanierVide, StockInsuffisant, TransitionInterdite
+from soukconnect.exceptions import (
+    PanierVide,
+    StockInsuffisant,
+    TransitionInterdite,
+)
+from soukconnect.montant import Montant
 from soukconnect.panier import Panier
 from soukconnect.produit import Produit
 
-SEUIL_LIVRAISON_GRATUITE = Decimal("500")
-FRAIS_LIVRAISON = Decimal("35")
+SEUIL_LIVRAISON_GRATUITE = Montant("500")
+FRAIS_LIVRAISON = Montant("35")
 
 
 class StatutCommande(Enum):
@@ -24,7 +29,7 @@ class StatutCommande(Enum):
     ANNULEE = "annulée"
 
 
-# Table de transitions : depuis chaque statut, les statuts autorisés ensuite.
+# Table des transitions autorisées.
 TRANSITIONS: dict[StatutCommande, set[StatutCommande]] = {
     StatutCommande.EN_ATTENTE: {StatutCommande.PAYEE, StatutCommande.ANNULEE},
     StatutCommande.PAYEE: {StatutCommande.EXPEDIEE, StatutCommande.ANNULEE},
@@ -36,24 +41,25 @@ TRANSITIONS: dict[StatutCommande, set[StatutCommande]] = {
 
 @dataclass(frozen=True)
 class LigneCommande:
-    """Une ligne figée au moment de la commande : le prix ne bouge plus."""
+    """Une ligne figée au moment de la commande."""
 
     produit: Produit
-    prix_unitaire: Decimal
+    prix_unitaire: Montant
     quantite: int
 
-    def sous_total(self) -> Decimal:
+    def sous_total(self) -> Montant:
         return self.prix_unitaire * self.quantite
 
 
 class Commande:
     """Une commande passée par un client."""
 
-    _numeros = itertools.count(1001)  # SC-1001, SC-1002…
+    _numeros = itertools.count(1001)
 
     def __init__(self, client: Client, lignes: list[LigneCommande]):
         if not lignes:
             raise PanierVide("Une commande contient au moins une ligne")
+
         self._numero = f"SC-{next(Commande._numeros)}"
         self._client = client
         self._lignes = tuple(lignes)
@@ -62,27 +68,34 @@ class Commande:
 
     @classmethod
     def depuis_panier(cls, panier: Panier) -> Commande:
-        """Réserve le stock de chaque ligne (tout ou rien), crée la commande, vide le panier."""
+        """Réserve le stock, crée la commande et vide le panier."""
         if panier.est_vide():
             raise PanierVide("Le panier est vide")
+
         reservees: list[tuple[Produit, int]] = []
+
         try:
             for ligne in panier.lignes:
                 ligne.produit.reserver(ligne.quantite)
                 reservees.append((ligne.produit, ligne.quantite))
+
         except StockInsuffisant:
-            for produit, quantite in reservees:  # on défait ce qui a été réservé
+            for produit, quantite in reservees:
                 produit.liberer(quantite)
             raise
+
         lignes = [
             LigneCommande(ligne.produit, ligne.produit.prix, ligne.quantite)
             for ligne in panier.lignes
         ]
+
         commande = cls(panier.client, lignes)
         panier.vider()
+
         return commande
 
-    # --- Lecture -------------------------------------------------------------------
+    # --- Lecture ---
+
     @property
     def numero(self) -> str:
         return self._numero
@@ -103,25 +116,34 @@ class Commande:
     def historique(self) -> tuple[StatutCommande, ...]:
         return tuple(self._historique)
 
-    # --- Montants ------------------------------------------------------------------
-    def sous_total(self) -> Decimal:
-        return sum((ligne.sous_total() for ligne in self._lignes), Decimal("0"))
+    # --- Montants ---
 
-    def frais_livraison(self) -> Decimal:
-        if self.sous_total() > SEUIL_LIVRAISON_GRATUITE:
-            return Decimal("0")
+    def sous_total(self) -> Montant:
+        total = Montant("0.00")
+
+        for ligne in self._lignes:
+            total = total + ligne.sous_total()
+
+        return total
+
+    def frais_livraison(self) -> Montant:
+        if self.sous_total().valeur > SEUIL_LIVRAISON_GRATUITE.valeur:
+            return Montant("0.00")
+
         return FRAIS_LIVRAISON
 
-    def total(self) -> Decimal:
+    def total(self) -> Montant:
         return self.sous_total() + self.frais_livraison()
 
-    # --- Cycle de vie --------------------------------------------------------------
+    # --- Cycle de vie ---
+
     def _changer_statut(self, nouveau: StatutCommande) -> None:
         if nouveau not in TRANSITIONS[self._statut]:
             raise TransitionInterdite(
-                f"{self._numero} : impossible de passer de « {self._statut.value} » "
-                f"à « {nouveau.value} »"
+                f"{self._numero} : impossible de passer de "
+                f"« {self._statut.value} » à « {nouveau.value} »"
             )
+
         self._statut = nouveau
         self._historique.append(nouveau)
 
@@ -137,8 +159,20 @@ class Commande:
     def annuler(self) -> None:
         """Annule la commande et remet les articles en stock."""
         self._changer_statut(StatutCommande.ANNULEE)
+
         for ligne in self._lignes:
             ligne.produit.liberer(ligne.quantite)
 
     def __repr__(self) -> str:
-        return f"Commande({self._numero}, statut={self._statut.name}, total={self.total()})"
+        return (
+            f"Commande({self._numero}, "
+            f"statut={self._statut.name}, total={self.total()})"
+        )
+
+    def __str__(self) -> str:
+        return (
+            f"Commande {self.numero} | "
+            f"Client : {self.client.nom} | "
+            f"Statut : {self.statut.value} | "
+            f"Total : {self.total()}"
+        )

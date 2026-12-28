@@ -1,5 +1,4 @@
-from decimal import Decimal
-
+from soukconnect.montant import Montant
 import pytest
 
 from soukconnect.client import Client
@@ -13,24 +12,24 @@ def nouveau_panier() -> Panier:
 
 
 def huile(stock: int = 10) -> Produit:
-    return Produit("ARG-250", "Huile d'argan 250 ml", Decimal("149.90"), stock)
+    return Produit("ARG-250", "Huile d'argan 250 ml", Montant("149.90"), stock)
 
 
 def tajine(stock: int = 5) -> Produit:
-    return Produit("POT-12", "Tajine de Safi", Decimal("220.00"), stock)
+    return Produit("POT-12", "Tajine de Safi", Montant("220.00"), stock)
 
 
 def test_un_panier_neuf_est_vide():
     panier = nouveau_panier()
     assert panier.est_vide()
-    assert panier.sous_total() == Decimal("0")
+    assert panier.sous_total() == Montant("0")
 
 
 def test_ajouter_un_produit():
     panier = nouveau_panier()
     panier.ajouter(huile(), 2)
     assert panier.nombre_articles() == 2
-    assert panier.sous_total() == Decimal("299.80")
+    assert panier.sous_total() == Montant("299.80")
 
 
 def test_ajouter_deux_fois_le_meme_produit_cumule_la_quantite():
@@ -87,4 +86,4 @@ def test_sous_total_de_plusieurs_lignes():
     panier = nouveau_panier()
     panier.ajouter(huile(), 2)  # 299,80
     panier.ajouter(tajine(), 1)  # 220,00
-    assert panier.sous_total() == Decimal("519.80")
+    assert panier.sous_total() == Montant("519.80")
