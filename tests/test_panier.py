@@ -1,22 +1,33 @@
-from soukconnect.montant import Montant
+
 import pytest
 
 from soukconnect.client import Client
 from soukconnect.exceptions import QuantiteInvalide, StockInsuffisant
+from soukconnect.montant import Montant
 from soukconnect.panier import Panier
-from soukconnect.produit import Produit
+from soukconnect.produit import ProduitEnStock
 
 
 def nouveau_panier() -> Panier:
     return Panier(Client("Youssef Alaoui", "youssef@example.ma", "Casablanca"))
 
 
-def huile(stock: int = 10) -> Produit:
-    return Produit("ARG-250", "Huile d'argan 250 ml", Montant("149.90"), stock)
+def huile(stock: int = 10) -> ProduitEnStock:
+    return ProduitEnStock(
+        "ARG-250",
+        "Huile d'argan 250 ml",
+        Montant("149.90"),
+        stock,
+    )
 
 
-def tajine(stock: int = 5) -> Produit:
-    return Produit("POT-12", "Tajine de Safi", Montant("220.00"), stock)
+def tajine(stock: int = 5) -> ProduitEnStock:
+    return ProduitEnStock(
+        "POT-12",
+        "Tajine de Safi",
+        Montant("220.00"),
+        stock,
+    )
 
 
 def test_un_panier_neuf_est_vide():
@@ -44,7 +55,7 @@ def test_on_ne_peut_pas_depasser_le_stock():
     panier, produit = nouveau_panier(), huile(stock=3)
     panier.ajouter(produit, 2)
     with pytest.raises(StockInsuffisant):
-        panier.ajouter(produit, 2)  # 4 > 3
+        panier.ajouter(produit, 2)
     assert panier.quantite_de(produit) == 2
 
 
@@ -84,6 +95,6 @@ def test_changer_la_quantite():
 
 def test_sous_total_de_plusieurs_lignes():
     panier = nouveau_panier()
-    panier.ajouter(huile(), 2)  # 299,80
-    panier.ajouter(tajine(), 1)  # 220,00
+    panier.ajouter(huile(), 2)
+    panier.ajouter(tajine(), 1)
     assert panier.sous_total() == Montant("519.80")

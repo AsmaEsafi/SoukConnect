@@ -1,33 +1,43 @@
-"""Exceptions métier de SoukConnect.
 
-Une exception métier porte un nom qui parle au métier (StockInsuffisant)
-plutôt qu'une erreur technique générique (ValueError).
-"""
+"""Exceptions métier de SoukConnect."""
 
 
-class ErreurSoukConnect(Exception):
-    """Racine de toutes les erreurs métier du projet."""
+class ErreurSoukConnectError(Exception):
+    """Classe mère de toutes les erreurs métier."""
 
 
-class StockInsuffisant(ErreurSoukConnect):
-    """La quantité demandée dépasse le stock disponible."""
+class StockInsuffisantError(ErreurSoukConnectError):
+    """Le stock disponible est insuffisant."""
 
     def __init__(self, sku: str, demande: int, disponible: int):
         super().__init__(
-            f"Stock insuffisant pour {sku} : {demande} demandé(s), {disponible} disponible(s)"
+            f"Stock insuffisant pour {sku} : "
+            f"{demande} demandé(s), {disponible} disponible(s)"
         )
         self.sku = sku
         self.demande = demande
         self.disponible = disponible
 
 
-class QuantiteInvalide(ErreurSoukConnect):
-    """Une quantité doit être un entier strictement positif."""
+class QuantiteInvalideError(ErreurSoukConnectError):
+    """La quantité demandée est invalide."""
 
 
-class PanierVide(ErreurSoukConnect):
-    """On ne peut pas commander un panier vide."""
+class PanierVideError(ErreurSoukConnectError):
+    """Le panier ne contient aucun produit."""
 
 
-class TransitionInterdite(ErreurSoukConnect):
-    """Le statut actuel de la commande n'autorise pas cette action."""
+class TransitionInterditeError(ErreurSoukConnectError):
+    """Une transition de statut est interdite."""
+
+
+class PaiementRefuseError(ErreurSoukConnectError):
+    """Le paiement a été refusé."""
+
+
+# Anciens noms conservés pour la compatibilité avec le reste du projet.
+StockInsuffisant = StockInsuffisantError
+QuantiteInvalide = QuantiteInvalideError
+PanierVide = PanierVideError
+TransitionInterdite = TransitionInterditeError
+PaiementRefuse = PaiementRefuseError
