@@ -1,6 +1,5 @@
 import re
-from decimal import Decimal
-
+from soukconnect.montant import Montant
 import pytest
 
 from soukconnect.client import Client
@@ -13,11 +12,11 @@ YOUSSEF = Client("Youssef Alaoui", "youssef@example.ma", "Casablanca")
 
 
 def huile(stock: int = 10) -> Produit:
-    return Produit("ARG-250", "Huile d'argan 250 ml", Decimal("149.90"), stock)
+    return Produit("ARG-250", "Huile d'argan 250 ml", Montant("149.90"), stock)
 
 
 def tapis(stock: int = 2) -> Produit:
-    return Produit("TAP-01", "Tapis Azilal 2 × 1 m", Decimal("1200.00"), stock)
+    return Produit("TAP-01", "Tapis Azilal 2 × 1 m", Montant("1200.00"), stock)
 
 
 def commande_de(*achats: tuple[Produit, int]) -> Commande:
@@ -64,19 +63,19 @@ def test_reservation_tout_ou_rien():
 def test_le_prix_est_fige_a_la_commande():
     produit = huile()
     commande = commande_de((produit, 2))
-    produit.prix = Decimal("199.00")  # Fatima change son prix après la commande
-    assert commande.sous_total() == Decimal("299.80")
+    produit.prix = Montant("199.00")  # Fatima change son prix après la commande
+    assert commande.sous_total() == Montant("299.80")
 
 
 def test_frais_de_livraison_sous_le_seuil():
     commande = commande_de((huile(), 1))  # 149,90 DH
-    assert commande.frais_livraison() == Decimal("35")
-    assert commande.total() == Decimal("184.90")
+    assert commande.frais_livraison() == Montant("35")
+    assert commande.total() == Montant("184.90")
 
 
 def test_livraison_gratuite_au_dela_de_500():
     commande = commande_de((tapis(), 1))  # 1 200 DH
-    assert commande.frais_livraison() == Decimal("0")
+    assert commande.frais_livraison() == Montant("0")
 
 
 def test_cycle_de_vie_normal():

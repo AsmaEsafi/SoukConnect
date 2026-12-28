@@ -3,9 +3,8 @@
 
 from __future__ import annotations
 
-from decimal import Decimal
-
 from soukconnect.client import Client
+from soukconnect.montant import Montant
 from soukconnect.produit import Produit, verifier_quantite
 
 
@@ -17,7 +16,7 @@ class LignePanier:
         self.produit = produit
         self.quantite = quantite
 
-    def sous_total(self) -> Decimal:
+    def sous_total(self) -> Montant:
         return self.produit.prix * self.quantite
 
     def __repr__(self) -> str:
@@ -91,11 +90,13 @@ class Panier:
     def nombre_articles(self) -> int:
         return sum(ligne.quantite for ligne in self._lignes.values())
 
-    def sous_total(self) -> Decimal:
-        return sum(
-            (ligne.sous_total() for ligne in self._lignes.values()),
-            Decimal("0")
-        )
+    def sous_total(self) -> Montant:
+        total = Montant("0.00")
+
+        for ligne in self._lignes.values():
+            total = total + ligne.sous_total()
+
+        return total
 
     def est_vide(self) -> bool:
         return len(self._lignes) == 0
