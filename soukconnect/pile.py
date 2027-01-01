@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 
-class PileVide(Exception):
+class PileVideError(Exception):
     """On a demandé le sommet d'une pile vide."""
 
 
@@ -21,13 +21,13 @@ class Pile[T]:
     def depiler(self) -> T:
         """Retire et renvoie le dernier élément ajouté."""
         if not self._elements:
-            raise PileVide("La pile est vide")
+            raise PileVideError("La pile est vide")
         return self._elements.pop()
 
     def sommet(self) -> T:
         """Renvoie le dernier élément sans le retirer."""
         if not self._elements:
-            raise PileVide("La pile est vide")
+            raise PileVideError("La pile est vide")
         return self._elements[-1]
 
     def est_vide(self) -> bool:
@@ -41,3 +41,4 @@ class Pile[T]:
     def __len__(self) -> int:
         """Renvoie le nombre d'éléments."""
         return len(self._elements)
+PileVide = PileVideError
